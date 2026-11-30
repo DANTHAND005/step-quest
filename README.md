@@ -1,4 +1,4 @@
-﻿# Step Quest
+# Step Quest
 
 Walk, earn coins, beat your friends.
 Every 1000 steps = 60 coins. Add friends and compete on a daily or weekly leaderboard.
