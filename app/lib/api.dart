@@ -26,7 +26,9 @@ class Api {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android
           ? 'http://10.0.2.2:8000'
           : kIsWeb
-              ? 'http://${Uri.base.host}:8000'
+              ? (Uri.base.scheme == 'https'
+                  ? Uri.base.origin
+                  : 'http://${Uri.base.host}:8000')
               : 'http://localhost:8000';
 
   late final accent = ValueNotifier(colorFromHex(_prefs.getString('accent')));

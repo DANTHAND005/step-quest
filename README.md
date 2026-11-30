@@ -3,6 +3,8 @@
 Walk, earn coins, beat your friends.
 Every 1000 steps = 60 coins. Add friends and compete on a daily or weekly leaderboard.
 
+Live demo: https://potato-herein-colleagues-ratio.trycloudflare.com (served from my PC, only up while it is on).
+
 ```
 iPhone Shortcut ──POST /steps──▶  Python server (FastAPI + SQLite)  ◀──── Flutter app
 reads Apple Health                server/                                 app/
