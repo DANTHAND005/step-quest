@@ -8,14 +8,14 @@ title: Step Quest User Manual
 
 ASE420 Individual Project · Daniel Than
 
-Walk, earn coins, compete with friends. Every 1,000 steps = 10 coins.
+Walk, earn coins, compete with friends. Every 1,000 steps = 60 coins.
 
 ---
 
 # What Step Quest does
 
 - Counts your steps automatically from Apple Health. No manual entry.
-- Turns steps into coins: every 1,000 steps earns 10 coins.
+- Turns steps into coins: every 1,000 steps earns 60 coins.
 - Lets you add friends and compete on a daily or weekly leaderboard.
 
 Three parts work together:

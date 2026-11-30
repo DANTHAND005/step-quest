@@ -1,7 +1,7 @@
 # Step Quest
 
 Walk, earn coins, beat your friends.
-Every 1000 steps = 10 coins. Add friends and compete on a daily or weekly leaderboard.
+Every 1000 steps = 60 coins. Add friends and compete on a daily or weekly leaderboard.
 
 ```
 iPhone Shortcut ──POST /steps──▶  Python server (FastAPI + SQLite)  ◀──── Flutter app
@@ -15,7 +15,7 @@ reads Apple Health                server/                                 app/
 | `server/` | The Python API. All game logic and tests live here. |
 | `app/` | The Flutter app: log in, today's steps and coins, leaderboard, friends, profile. |
 | `shortcut/` | How to build the iPhone Shortcut that sends your steps. |
-| `docs/` | Marp slides: the user manual, the architecture doc, the walkthrough (`how_it_works.md`), and the Sprint 1 retrospective. |
+| `docs/` | Marp slides: the user manual, the architecture doc, the walkthrough (`how_it_works.md`), the Sprint 1 retrospective, and the final presentation (`Step Quest Final Presentation.pptx`). |
 
 ## Run the server
 

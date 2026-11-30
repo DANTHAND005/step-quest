@@ -9,7 +9,7 @@ title: Step Quest Architecture
 ASE420 Individual Project · Daniel Than
 
 Walk, earn coins, compete with friends.
-Every 1,000 steps = 10 coins.
+Every 1,000 steps = 60 coins.
 
 ---
 
