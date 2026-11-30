@@ -1,8 +1,9 @@
-"""Steps and coins."""
-
 from datetime import date, timedelta
 
+from . import crates
+
 COINS_PER_1000_STEPS = 10
+COINS_PER_UNOPENED_CRATE = 50
 
 
 def coins(total_steps):
@@ -10,7 +11,6 @@ def coins(total_steps):
 
 
 def save_steps(db, user_id, day, steps):
-    """Save a day's steps. Sending the same day again replaces it."""
     db.execute(
         """INSERT INTO step_days (user_id, date, steps) VALUES (?, ?, ?)
            ON CONFLICT (user_id, date) DO UPDATE SET steps = excluded.steps""",
@@ -19,7 +19,6 @@ def save_steps(db, user_id, day, steps):
 
 
 def date_range(name, today=None):
-    """'today' or 'week' (last 7 days) -> (start, end) dates."""
     today = today or date.today()
     if name == "today":
         return today, today
@@ -42,12 +41,20 @@ def total_steps(db, user_id):
     ).fetchone()[0]
 
 
+def ledger_total(db, user_id):
+    return db.execute(
+        "SELECT COALESCE(SUM(coins), 0) FROM ledger WHERE user_id = ?", (user_id,)
+    ).fetchone()[0]
+
+
 def summary(db, user_id, today=None):
-    """Everything the home screen shows."""
     total = total_steps(db, user_id)
     return {
         "today": steps_between(db, user_id, *date_range("today", today)),
         "week": steps_between(db, user_id, *date_range("week", today)),
         "total": total,
-        "coins": coins(total),
+        "coins": coins(total)
+        + crates.available(db, user_id, total) * COINS_PER_UNOPENED_CRATE
+        + crates.bonus_coins(db, user_id)
+        + ledger_total(db, user_id),
     }

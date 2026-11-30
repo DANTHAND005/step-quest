@@ -51,4 +51,4 @@ def test_locks_after_5_fails(conn):
         with pytest.raises(ValueError):
             auth.login(conn, "dan", "nope")
     with pytest.raises(ValueError, match="Too many"):
-        auth.login(conn, "dan", "password1")  # right password, still locked
+        auth.login(conn, "dan", "password1")

@@ -1,16 +1,7 @@
-"""One test per bug that was fixed, so it never comes back.
-
-How to add one:
-    def test_<short_bug_name>(client, make_user):
-        # Bug: what went wrong, and the date it was fixed.
-        ...steps that used to break...
-"""
-
 from datetime import date, timedelta
 
 
 def test_steps_outside_week_not_counted_in_week(client, make_user):
-    # Guards the 7-day window edge: day 7 back is out, day 6 back is in.
     h = make_user("dan")
     today = date.today()
     client.post("/steps", json={"days": [
@@ -20,3 +11,13 @@ def test_steps_outside_week_not_counted_in_week(client, make_user):
     me = client.get("/me", headers=h).json()
     assert me["week"] == 1000
     assert me["total"] == 6000
+
+
+def test_simultaneous_shop_buys_cannot_overspend(client, make_user):
+    from concurrent.futures import ThreadPoolExecutor
+    h = make_user("dan")
+    client.post("/steps/today", json={"steps": 1000}, headers=h)
+    with ThreadPoolExecutor(6) as pool:
+        codes = list(pool.map(lambda _: client.post("/shop/lucky", headers=h).status_code, range(6)))
+    assert sorted(codes) == [200, 400, 400, 400, 400, 400]
+    assert client.get("/me", headers=h).json()["coins"] >= 0

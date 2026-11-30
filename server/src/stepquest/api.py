@@ -1,10 +1,3 @@
-"""Every route the app and the iPhone Shortcut call.
-
-Routes stay thin: read the request, call a function from auth/steps/social,
-return the result. Logic functions raise ValueError for bad input; main.py
-turns that into a 400 response with the message.
-"""
-
 from datetime import date, timedelta
 from typing import Annotated
 
@@ -12,13 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from . import auth, social, steps
+from . import auth, crates, economy, history, profile, progress, social, steps
 from .db import get_db
 
 router = APIRouter()
 
-
-# ---- request bodies ----
 
 class Credentials(BaseModel):
     username: str = Field(max_length=20)
@@ -38,13 +29,28 @@ class FriendRequest(BaseModel):
     username: str = Field(max_length=20)
 
 
-# ---- who is calling ----
+class TodaySteps(BaseModel):
+    steps: int = Field(ge=0, le=100_000)
 
-bearer = HTTPBearer(auto_error=False)  # also adds the Authorize button to /docs
+
+class ProfileEdit(BaseModel):
+    display_name: str = ""
+    color: str = Field(max_length=7)
+    bio: str = ""
+
+
+class GoalChoice(BaseModel):
+    goal: int
+
+
+class AvatarChoice(BaseModel):
+    item: str = Field(max_length=20)
+
+
+bearer = HTTPBearer(auto_error=False)
 
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer), db=Depends(get_db)):
-    """Reads 'Authorization: Bearer <token>' and returns the user row."""
     user = auth.user_from_token(db, creds.credentials) if creds else None
     if not user:
         raise HTTPException(401, "Log in first")
@@ -54,8 +60,6 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer), d
 Db = Annotated[object, Depends(get_db)]
 User = Annotated[object, Depends(current_user)]
 
-
-# ---- accounts ----
 
 @router.post("/auth/signup")
 def signup(body: Credentials, db: Db):
@@ -69,15 +73,16 @@ def login(body: Credentials, db: Db):
 
 @router.get("/me")
 def me(user: User, db: Db):
-    return {"username": user["username"], **steps.summary(db, user["id"])}
+    return {
+        "username": user["username"],
+        "avatar": crates.equipped(db, user["id"]),
+        **steps.summary(db, user["id"]),
+    }
 
-
-# ---- steps ----
 
 @router.post("/steps")
 def post_steps(body: StepsUpload, user: User, db: Db):
-    """Body: {"days": [{"date": "2026-10-10", "steps": 8423}]}. Up to 31 days."""
-    latest_allowed = date.today() + timedelta(days=1)  # +1 for time zones
+    latest_allowed = date.today() + timedelta(days=1)
     for day in body.days:
         if day.date > latest_allowed:
             raise ValueError("Date is in the future")
@@ -85,19 +90,71 @@ def post_steps(body: StepsUpload, user: User, db: Db):
     return steps.summary(db, user["id"])
 
 
-class TodaySteps(BaseModel):
-    steps: int = Field(ge=0, le=100_000)
-
-
 @router.post("/steps/today")
 def post_today(body: TodaySteps, user: User, db: Db):
-    """Body: {"steps": 8423}. The easy one for the iPhone Shortcut.
-    Uses the server's date, which matches the phone when both are in the same time zone."""
     steps.save_steps(db, user["id"], date.today(), body.steps)
     return steps.summary(db, user["id"])
 
 
-# ---- friends ----
+@router.get("/history")
+def get_history(user: User, db: Db):
+    return history.history(db, user["id"])
+
+
+@router.get("/profile")
+def get_profile(user: User, db: Db):
+    return profile.get(db, user["id"])
+
+
+@router.post("/profile")
+def save_profile(body: ProfileEdit, user: User, db: Db):
+    profile.save(db, user["id"], body.display_name, body.color, body.bio)
+    return profile.get(db, user["id"])
+
+
+@router.get("/progress")
+def get_progress(user: User, db: Db):
+    return progress.progress(db, user["id"])
+
+
+@router.post("/goal")
+def set_goal(body: GoalChoice, user: User, db: Db):
+    progress.set_goal(db, user["id"], body.goal)
+    return progress.progress(db, user["id"])
+
+
+@router.get("/quests")
+def get_quests(user: User, db: Db):
+    return economy.quests(db, user["id"])
+
+
+@router.post("/quests/{quest_id}/claim")
+def claim_quest(quest_id: str, user: User, db: Db):
+    economy.claim(db, user["id"], quest_id)
+    return steps.summary(db, user["id"])
+
+
+@router.get("/shop")
+def get_shop(user: User):
+    return economy.shop()
+
+
+@router.post("/shop/{product_id}")
+def buy(product_id: str, user: User, db: Db):
+    found = economy.buy(db, user["id"], product_id)
+    return {**found, **steps.summary(db, user["id"])}
+
+
+@router.get("/collection")
+def get_collection(user: User, db: Db):
+    return crates.collection(db, user["id"])
+
+
+@router.post("/avatar")
+def set_avatar(body: AvatarChoice, user: User, db: Db):
+    crates.equip(db, user["id"], body.item)
+    return {"ok": True}
+
 
 @router.get("/friends")
 def get_friends(user: User, db: Db):
@@ -119,9 +176,11 @@ def accept_friend(from_id: int, user: User, db: Db):
     return {"ok": True}
 
 
-# ---- leaderboard ----
-
 @router.get("/leaderboard")
 def get_leaderboard(user: User, db: Db, range_name: Annotated[str, Query(alias="range")] = "week"):
-    """/leaderboard?range=today or ?range=week"""
     return social.leaderboard(db, user["id"], range_name)
+
+
+@router.get("/friends/{username}/stats")
+def get_friend_stats(username: str, user: User, db: Db):
+    return social.friend_stats(db, user["id"], username)
