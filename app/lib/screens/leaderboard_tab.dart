@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../widgets.dart';
 
-/// You and your friends ranked by steps, for today or the last 7 days.
 class LeaderboardTab extends StatefulWidget {
   const LeaderboardTab({super.key, required this.api});
 
@@ -30,25 +29,34 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                 ButtonSegment(value: 'week', label: Text('Last 7 days')),
               ],
               selected: {_range},
-              onSelectionChanged: (picked) => setState(() => _range = picked.first),
+              onSelectionChanged: (picked) =>
+                  setState(() => _range = picked.first),
             ),
           ),
         ),
         Expanded(
           child: LoadView<List<dynamic>>(
-            key: ValueKey(_range), // switching range reloads
+            key: ValueKey(_range),
             load: () => widget.api.leaderboard(_range),
             autoRefresh: const Duration(seconds: 5),
             builder: (context, rows, reload) => ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                for (final (i, row) in rows.indexed)
-                  _RankRow(
-                    rank: i + 1,
-                    name: row['username'] as String,
-                    steps: row['steps'] as int,
-                    isMe: row['username'] == widget.api.username,
+                FadeSlideIn(
+                    child: _Podium(rows: rows, me: widget.api.username)),
+                const SizedBox(height: 12),
+                for (final (i, row) in rows.indexed.skip(3))
+                  FadeSlideIn(
+                    index: i,
+                    child: _RankRow(
+                      rank: i + 1,
+                      name: row['name'] as String,
+                      bio: row['bio'] as String?,
+                      avatar: row['avatar'] as String?,
+                      steps: row['steps'] as int,
+                      isMe: row['username'] == widget.api.username,
+                    ),
                   ),
                 if (rows.length <= 1)
                   const Padding(
@@ -68,10 +76,19 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
 }
 
 class _RankRow extends StatelessWidget {
-  const _RankRow({required this.rank, required this.name, required this.steps, required this.isMe});
+  const _RankRow({
+    required this.rank,
+    required this.name,
+    required this.bio,
+    required this.avatar,
+    required this.steps,
+    required this.isMe,
+  });
 
   final int rank;
   final String name;
+  final String? bio;
+  final String? avatar;
   final int steps;
   final bool isMe;
 
@@ -86,15 +103,68 @@ class _RankRow extends StatelessWidget {
           children: [
             SizedBox(
               width: 28,
-              child: Text('$rank', style: text.titleLarge, textAlign: TextAlign.center),
+              child: Text(
+                '$rank',
+                style: text.titleLarge,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(width: 12),
-            Avatar(name),
+            Avatar(name, item: avatar),
           ],
         ),
         title: Text(isMe ? '$name · you' : name),
-        trailing: Text('${formatNumber(steps)} steps', style: text.titleMedium),
+        subtitle: bio == null ? null : Text(bio!),
+        trailing: CountUp(steps, suffix: ' steps', style: text.titleMedium),
       ),
+    );
+  }
+}
+
+class _Podium extends StatelessWidget {
+  const _Podium({required this.rows, required this.me});
+
+  final List<dynamic> rows;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final i in const [1, 0, 2])
+          Expanded(
+              child: i < rows.length ? _spot(context, i) : const SizedBox()),
+      ],
+    );
+  }
+
+  Widget _spot(BuildContext context, int i) {
+    final row = rows[i] as Map<String, dynamic>;
+    final name = row['name'] as String;
+    final isMe = row['username'] == me;
+    final character = (row['avatar'] as String?) ?? 'blob';
+    final text = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        SizedBox(
+          height: 210,
+          child: LayoutBuilder(
+            builder: (context, box) => OverflowBox(
+              maxWidth: box.maxWidth * 1.6,
+              child: Model3D('assets/models/podium${i + 1}_$character.glb'),
+            ),
+          ),
+        ),
+        Text(
+          isMe ? '$name · you' : name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.titleSmall
+              ?.copyWith(fontWeight: isMe ? FontWeight.bold : null),
+        ),
+        CountUp(row['steps'] as int, style: text.bodySmall),
+      ],
     );
   }
 }

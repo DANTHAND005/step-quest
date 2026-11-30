@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../widgets.dart';
+import 'friend_stats_screen.dart';
 
-/// Add friends by username, accept requests, see your friends.
 class FriendsTab extends StatefulWidget {
   const FriendsTab({super.key, required this.api});
 
@@ -29,8 +29,8 @@ class _FriendsTabState extends State<FriendsTab> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Runs a server action, shows the result, and reloads the list if it worked.
-  Future<bool> _run(Future<void> Function() action, String success, Future<void> Function() reload) async {
+  Future<bool> _run(Future<void> Function() action, String success,
+      Future<void> Function() reload) async {
     try {
       await action();
       if (!mounted) return false;
@@ -47,7 +47,8 @@ class _FriendsTabState extends State<FriendsTab> {
     final name = _username.text.trim();
     if (name.isEmpty) return;
     setState(() => _sending = true);
-    final ok = await _run(() => widget.api.requestFriend(name), 'Request sent to $name', reload);
+    final ok = await _run(
+        () => widget.api.requestFriend(name), 'Request sent to $name', reload);
     if (!mounted) return;
     if (ok) _username.clear();
     setState(() => _sending = false);
@@ -73,7 +74,6 @@ class _FriendsTabState extends State<FriendsTab> {
               onSubmitted: (_) => _add(reload),
               decoration: InputDecoration(
                 labelText: 'Add a friend by username',
-                border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.person_add),
                   tooltip: 'Send request',
@@ -87,8 +87,10 @@ class _FriendsTabState extends State<FriendsTab> {
               for (final r in requests)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Avatar(r['username'] as String),
-                  title: Text(r['username'] as String),
+                  leading:
+                      Avatar(r['name'] as String, item: r['avatar'] as String?),
+                  title: Text(r['name'] as String),
+                  subtitle: Text('@${r['username']}'),
                   trailing: FilledButton.tonal(
                     onPressed: () => _run(
                       () => widget.api.acceptFriend(r['id'] as int),
@@ -104,13 +106,27 @@ class _FriendsTabState extends State<FriendsTab> {
             if (friends.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text('No friends yet. Add someone by their username above.', style: text.bodyMedium),
+                child: Text(
+                    'No friends yet. Add someone by their username above.',
+                    style: text.bodyMedium),
               ),
-            for (final f in friends)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Avatar(f['username'] as String),
-                title: Text(f['username'] as String),
+            for (final (i, f) in friends.indexed)
+              FadeSlideIn(
+                index: i,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading:
+                      Avatar(f['name'] as String, item: f['avatar'] as String?),
+                  title: Text(f['name'] as String),
+                  subtitle: f['bio'] == null ? null : Text(f['bio'] as String),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => FriendStatsScreen(
+                          api: widget.api, username: f['username'] as String),
+                    ),
+                  ),
+                ),
               ),
           ],
         );

@@ -17,6 +17,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final api = await Api.load();
     await tester.pumpWidget(MaterialApp(home: LoginScreen(api: api)));
+    await tester.pump(const Duration(seconds: 4));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pump();
@@ -29,14 +30,36 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final api = await Api.load();
     await tester.pumpWidget(MaterialApp(home: LoginScreen(api: api)));
+    await tester.pump(const Duration(seconds: 4));
 
     await tester.tap(find.text('New here? Create an account'));
     await tester.pump();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Username'), 'daniel');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'short');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Username'), 'daniel');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'), 'short');
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pump();
 
     expect(find.text('Use at least 8 characters'), findsOneWidget);
+  });
+
+  testWidgets('avatar shows the worn item, otherwise the first letter',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Column(children: [Avatar('dan'), Avatar('sam', item: 'cat')])));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('D'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('CountUp counts up to its value', (tester) async {
+    await tester
+        .pumpWidget(const MaterialApp(home: CountUp(1234, suffix: ' steps')));
+    expect(find.text('1,234 steps'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('1,234 steps'), findsOneWidget);
   });
 }
