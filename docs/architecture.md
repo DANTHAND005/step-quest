@@ -2,6 +2,8 @@
 marp: true
 paginate: true
 title: Step Quest Architecture
+style: |
+  section { font-size: 22px; }
 ---
 
 # Step Quest: Architecture
@@ -16,7 +18,8 @@ Every 1,000 steps = 60 coins.
 ## Goal
 
 - Count steps automatically from Apple Health. No manual entry.
-- Turn steps into coins.
+- Turn steps into coins and crates with collectible characters.
+- Add daily quests, levels, streaks, and badges.
 - Add friends and compete on a daily and weekly leaderboard.
 - Keep the code simple enough that anyone can add a feature.
 
@@ -62,11 +65,19 @@ server/src/stepquest/
   db.py        opens the database, one connection per request
   auth.py      sign up, log in, password hashing, tokens
   steps.py     saving steps, totals, coins
-  social.py    friend requests, friend list, leaderboard
+  social.py    friend requests, friend list, leaderboard, friend stats
+  history.py   steps per day for the last 30 days
+  progress.py  daily goal, streaks, levels, badges
+  profile.py   display name, color, bio
+  crates.py    rarity table, opening a crate, collection, avatar
+  economy.py   daily quests, shop, coin ledger
   api.py       every route
 ```
 
-Rules:
+---
+
+## Server rules
+
 1. Logic files never touch HTTP. They take a database connection and plain values.
 2. Routes never hold logic. They read the request, call one function, return the result.
 3. Bad input means `raise ValueError("message")`. The user gets a 400 with that message.
@@ -80,10 +91,16 @@ Rules:
 users      id, username, pw_hash, api_token
 step_days  user_id, date, steps            PRIMARY KEY (user_id, date)
 friends    user_id, friend_id, status      'pending' or 'accepted'
+finds      id, user_id, item, rarity       one row per crate opened
+profiles   user_id, goal, display_name, color, bio
+ledger     id, user_id, date, reason, coins   quest rewards and purchases
+avatars    user_id, item                   the character each user wears
 ```
 
 - One row per user per day. Syncing the same day again replaces the number, so extra syncs are harmless.
-- Coins are not stored. They are calculated from total steps: `total // 1000 * 10`. They can never get out of sync.
+- Coins are calculated, not stored: `total // 1000 * 10`, plus 50 for each crate not yet opened, plus the bonus from opened crates, plus the ledger total. Steps can never drift out of sync with coins.
+- Quest rewards and shop purchases are rows in `ledger`. A purchase is a negative row.
+- Levels, streaks, and badges are calculated from `step_days` and `finds` each time, so there is nothing to keep in sync.
 - Accepting a friend request adds a row in both directions, so "my friends" is one simple query.
 
 ---
@@ -99,6 +116,22 @@ friends    user_id, friend_id, status      'pending' or 'accepted'
 | GET | `/friends` | App: friends + incoming requests |
 | POST | `/friends/request`, `/friends/{id}/accept` | App |
 | GET | `/leaderboard?range=today` or `week` | App |
+
+---
+
+## API: game and profile routes
+
+| Method | Route | Used by |
+|---|---|---|
+| GET | `/friends/{username}/stats` | App: a friend's stats and characters |
+| GET | `/history` | App: steps per day, last 30 days |
+| GET, POST | `/profile` | App: display name, color, bio |
+| GET, POST | `/progress`, `/goal` | App: streaks, level, badges, daily goal |
+| GET | `/quests` | App: today's quests |
+| POST | `/quests/{quest_id}/claim` | App: collect a quest reward |
+| GET, POST | `/shop`, `/shop/{product_id}` | App: crates, buy and open |
+| GET | `/collection` | App: all characters and the worn one |
+| POST | `/avatar` | App: wear a character |
 
 Every route except signup and login needs `Authorization: Bearer <token>`.
 
@@ -119,15 +152,21 @@ Every route except signup and login needs `Authorization: Bearer <token>`.
 ```
 app/lib/
   main.dart              starts the app, picks login or home
+  run_intro.dart         the login screen animation
   api.dart               every server call in one place
   widgets.dart           LoadView: loading, error + retry, pull to refresh
   screens/
     login_screen.dart    log in or create account
     home_screen.dart     bottom navigation, list of tabs
     today_tab.dart       steps, last 7 days, coins, progress bar
-    leaderboard_tab.dart today / last 7 days rankings
+    leaderboard_tab.dart today / last 7 days rankings, 3D podium
     friends_tab.dart     add by username, accept requests
-    profile_tab.dart     token, log out
+    friend_stats_screen.dart  a friend's level, streak, badges, characters
+    collection_tab.dart  all 31 characters, tap one to wear it
+    profile_tab.dart     edit profile, badges, token, log out
+    stats_screen.dart    steps per day, personal bests, you vs friends
+    quests_screen.dart   daily quests and the shop
+    crate_dialog.dart    the crate opening animation
 ```
 
 Adding a screen: one method in `api.dart`, one tab file, one line in `home_screen.dart`.
@@ -142,7 +181,7 @@ Adding a screen: one method in `api.dart`, one tab file, one line in `home_scree
 | App runs in Chrome / Windows | No Mac, no App Store | Friends can't install it on iPhone yet |
 | SQLite | Zero setup | One server only |
 | One token per user | Same token works for app and Shortcut | Changing it means updating the Shortcut |
-| Coins calculated, not stored | Can't drift from steps | Spending coins will need a table later |
+| Coins calculated, with a ledger | Can't drift from steps. Quests and purchases are ledger rows | Adding coins up takes a few queries |
 
 ---
 
@@ -152,7 +191,7 @@ Adding a screen: one method in `api.dart`, one tab file, one line in `home_scree
 - Login locks a username for 15 minutes after 5 wrong tries. The error never says if the username exists.
 - The user always comes from the token, never from the request body.
 - Steps must be 0 to 100,000 per day and not in the future. A bad upload saves nothing.
-- Only localhost pages can call the API from a browser.
+- Only pages from localhost or a private network address can call the API from a browser.
 - The server is only reachable over the private Tailscale network.
 
 **Known limit:** steps come from the user's phone, so someone could send fake numbers with their own token. The daily cap limits this. It's fine for a game between friends.
@@ -169,14 +208,19 @@ Adding a screen: one method in `api.dart`, one tab file, one line in `home_scree
 | Acceptance | `server/tests/acceptance` | user stories start to finish |
 | App | `app/test` | number formatting, login form validation |
 
-42 server tests. Each test gets its own empty database.
+67 server tests and 5 app tests. Each test gets its own empty database.
 
 ---
 
-## Next: Sprint 2
+## Sprint 2 results
 
-- Loot crates with rarity tiers: common to mythic
-- Spend coins on crates, so coins get a ledger table
-- Item collection screen
-- Deploy the server so friends don't depend on my PC
-- Backfill missed days automatically
+- Crates with six rarity tiers, common to mythic, and 31 characters
+- A shop that spends coins, tracked in a `ledger` table
+- A collection screen where you wear a character as your avatar
+- Daily quests, levels, streaks, and 10 badges
+- A stats screen, friend stats, and a 3D podium leaderboard
+
+## Known limits
+
+- The server runs on one PC, so the PC has to be on.
+- Reading Apple Health directly needs the paid Apple Developer Program, $99 per year. An iOS Shortcut sends the steps instead.
