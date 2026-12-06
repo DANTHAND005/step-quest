@@ -178,4 +178,4 @@ All routes except signup and login need `Authorization: Bearer <token>`.
 | Regression | `tests/regression/` | one test per fixed bug |
 | Acceptance | `tests/acceptance/` | user stories start to finish |
 
-Every test gets its own empty database, so tests never touch real data. The server has 69 tests. The app has 5 widget tests (`flutter test`).
+Every test gets its own empty database, so tests never touch real data. The server has 70 tests. The app has 5 widget tests (`flutter test`).
