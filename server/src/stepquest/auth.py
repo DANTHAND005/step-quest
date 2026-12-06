@@ -39,6 +39,11 @@ def signup(db, username, password):
     return token
 
 
+def ensure_user(db, username, password):
+    if not db.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
+        signup(db, username, password)
+
+
 def login(db, username, password):
     count, locked_until = _fails.get(username, (0, 0))
     if time.monotonic() < locked_until:

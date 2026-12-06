@@ -22,8 +22,11 @@ class Api {
   static Future<Api> load() async =>
       Api._(await SharedPreferences.getInstance());
 
-  static String get defaultServer =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+  static const _apiUrl = String.fromEnvironment('API_URL');
+
+  static String get defaultServer => _apiUrl.isNotEmpty
+      ? _apiUrl
+      : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
           ? 'http://10.0.2.2:8000'
           : kIsWeb
               ? (Uri.base.scheme == 'https'

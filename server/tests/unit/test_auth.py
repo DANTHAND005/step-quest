@@ -1,6 +1,6 @@
 import pytest
 
-from stepquest import auth
+from stepquest import auth, db
 
 
 def test_password_hash_roundtrip():
@@ -52,3 +52,12 @@ def test_locks_after_5_fails(conn):
             auth.login(conn, "dan", "nope")
     with pytest.raises(ValueError, match="Too many"):
         auth.login(conn, "dan", "password1")
+
+
+def test_demo_account_is_created_once(monkeypatch, conn):
+    monkeypatch.setenv("STEPQUEST_DEMO_USER", "demo")
+    monkeypatch.setenv("STEPQUEST_DEMO_PASSWORD", "demo-password")
+    db.init_db()
+    db.init_db()
+    assert conn.execute("SELECT COUNT(*) FROM users WHERE username = ?", ("demo",)).fetchone()[0] == 1
+    assert auth.login(conn, "demo", "demo-password")
