@@ -207,7 +207,7 @@ Adding a screen: one method in `api.dart`, one tab file, one line in `home_scree
 | Acceptance | `server/tests/acceptance` | user stories start to finish |
 | App | `app/test` | number formatting, login form validation |
 
-67 server tests and 5 app tests. Each test gets its own empty database.
+69 server tests and 5 app tests. Each test gets its own empty database.
 
 ---
 
