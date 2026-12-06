@@ -130,8 +130,7 @@ avatars    user_id, item                   the character each user wears
 | GET | `/quests` | App: today's quests |
 | POST | `/quests/{quest_id}/claim` | App: collect a quest reward |
 | GET, POST | `/shop`, `/shop/{product_id}` | App: crates, buy and open |
-| GET | `/collection` | App: all characters and the worn one |
-| POST | `/avatar` | App: wear a character |
+| GET, POST | `/collection`, `/avatar` | App: all characters, wear one |
 
 Every route except signup and login needs `Authorization: Bearer <token>`.
 
