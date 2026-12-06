@@ -16,3 +16,7 @@ services:
         value: demo
       - key: STEPQUEST_DEMO_PASSWORD
         value: stepquest-demo
+      - key: STEPQUEST_DEMO_USER2
+        value: sophia
+      - key: STEPQUEST_DEMO_PASSWORD2
+        value: stepquest-sophia

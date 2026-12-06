@@ -20,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _signingUp = false;
   bool _busy = false;
+  bool _bypassBusy = false;
   bool _showPassword = false;
   String? _error;
 
@@ -28,6 +29,26 @@ class _LoginScreenState extends State<LoginScreen> {
     _username.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  Future<void> _bypass() async {
+    setState(() {
+      _bypassBusy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.login(widget.api.server, 'sophia', 'stepquest-sophia');
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => HomeScreen(api: widget.api)),
+      );
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _bypassBusy = false;
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -207,6 +228,23 @@ class _LoginScreenState extends State<LoginScreen> {
                                   : 'New here? Create an account',
                             ),
                           ),
+                          if (!_signingUp) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed:
+                                  _busy || _bypassBusy ? null : _bypass,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: _bypassBusy
+                                  ? const SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : const Text('Bypass'),
+                            ),
+                          ],
                         ],
                       ),
                     ),

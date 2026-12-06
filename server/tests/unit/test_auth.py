@@ -61,3 +61,13 @@ def test_demo_account_is_created_once(monkeypatch, conn):
     db.init_db()
     assert conn.execute("SELECT COUNT(*) FROM users WHERE username = ?", ("demo",)).fetchone()[0] == 1
     assert auth.login(conn, "demo", "demo-password")
+
+
+def test_second_seeded_account(monkeypatch, conn):
+    monkeypatch.setenv("STEPQUEST_DEMO_USER", "demo")
+    monkeypatch.setenv("STEPQUEST_DEMO_PASSWORD", "demo-password")
+    monkeypatch.setenv("STEPQUEST_DEMO_USER2", "sophia")
+    monkeypatch.setenv("STEPQUEST_DEMO_PASSWORD2", "sophia-password")
+    db.init_db()
+    assert auth.login(conn, "demo", "demo-password")
+    assert auth.login(conn, "sophia", "sophia-password")

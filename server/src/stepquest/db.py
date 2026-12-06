@@ -19,9 +19,10 @@ def init_db():
     with connect() as conn:
         conn.executescript(SCHEMA.read_text())
         migrate_items(conn)
-        demo = os.environ.get("STEPQUEST_DEMO_USER"), os.environ.get("STEPQUEST_DEMO_PASSWORD")
-        if all(demo):
-            auth.ensure_user(conn, *demo)
+        for n in ("", "2"):
+            seed = os.environ.get(f"STEPQUEST_DEMO_USER{n}"), os.environ.get(f"STEPQUEST_DEMO_PASSWORD{n}")
+            if all(seed):
+                auth.ensure_user(conn, *seed)
 
 
 def get_db():
