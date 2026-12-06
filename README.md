@@ -4,7 +4,7 @@ Walk, earn coins, beat your friends.
 Every 1000 steps = 60 coins. Open crates for collectible characters, finish daily quests, level up,
 and compete with friends on a daily or weekly leaderboard.
 
-Live demo: https://sponsorship-legs-apart-reflected.trycloudflare.com (served from my PC, only up while it is on).
+Play it online: https://danthand005.github.io/step-quest/app/ with the demo account `demo` and password `stepquest-demo`. The server runs on Render's free plan, so the first request after a quiet spell takes about a minute, and new accounts are cleared when it restarts.
 
 ## Project links
 
@@ -178,4 +178,4 @@ All routes except signup and login need `Authorization: Bearer <token>`.
 | Regression | `tests/regression/` | one test per fixed bug |
 | Acceptance | `tests/acceptance/` | user stories start to finish |
 
-Every test gets its own empty database, so tests never touch real data. The server has 67 tests. The app has 5 widget tests (`flutter test`).
+Every test gets its own empty database, so tests never touch real data. The server has 69 tests. The app has 5 widget tests (`flutter test`).
