@@ -4,7 +4,7 @@ Walk, earn coins, beat your friends.
 Every 1000 steps = 60 coins. Open crates for collectible characters, finish daily quests, level up,
 and compete with friends on a daily or weekly leaderboard.
 
-Live demo: https://compiled-hiv-jimmy-excessive.trycloudflare.com (served from my PC, only up while it is on).
+Live demo: https://sponsorship-legs-apart-reflected.trycloudflare.com (served from my PC, only up while it is on).
 
 ## Project links
 
