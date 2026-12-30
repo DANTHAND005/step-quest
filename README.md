@@ -1,6 +1,9 @@
 # Step Quest
 
 Walk, earn coins, beat your friends.
+
+A game I built solo that turns daily steps into coins, characters, quests and friend leaderboards. An iPhone Shortcut sends steps from Apple Health to a Python server (FastAPI and SQLite), and a Flutter app shows the game. 70 server tests cover it.
+
 Every 1000 steps = 60 coins. Open crates for collectible characters, finish daily quests, level up,
 and compete with friends on a daily or weekly leaderboard.
 
